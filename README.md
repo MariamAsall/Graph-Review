@@ -1,5 +1,4 @@
 # Graph-Review
-# GraphReview
 
 A multi-agent code reviewer that builds a knowledge graph of your codebase
 (Neo4j) and a vector index (Qdrant), then uses LangGraph agents to find bugs
