@@ -16,6 +16,20 @@ def find_functions(folder):
     return functions
 
 
+def find_calls(folder, function_names):
+    calls = []
+    for path in Path(folder).rglob("*.py"):
+        tree = ast.parse(path.read_text())
+        for fn in ast.walk(tree):
+            if not isinstance(fn, ast.FunctionDef):
+                continue
+            for node in ast.walk(fn):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                    callee = node.func.id
+                    if callee in function_names:
+                        calls.append({"caller": fn.name, "callee": callee})
+    return calls
+
 def main():
     functions = find_functions("shop")
 
@@ -29,9 +43,24 @@ def main():
             name=fn["name"], file=fn["file"],
         )
 
-    driver.close()
     print(f"Saved {len(functions)} functions")
 
+
+    names = {fn["name"] for fn in functions}
+    calls = find_calls("shop", names)
+
+    for call in calls:
+        driver.execute_query(
+            """
+            MATCH (a:Function {name: $caller}), (b:Function {name: $callee})
+            MERGE (a)-[:CALLS]->(b)
+            """,
+            caller=call["caller"], callee=call["callee"],
+        )
+
+    print(f"Saved {len(calls)} calls")
+
+    driver.close()
 
 if __name__ == "__main__":
     main()
