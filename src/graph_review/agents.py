@@ -4,8 +4,8 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from numpy import diff
 
-from step7_llm import Review, ask_llm
-from step8_context import build_context
+from graph_review.llm import Review, ask_llm
+from graph_review.context import build_context
 
 
 class State(TypedDict):

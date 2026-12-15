@@ -5,9 +5,9 @@ from fastembed import TextEmbedding
 from neo4j import GraphDatabase
 from qdrant_client import QdrantClient
 
-from step5_changed import changed_functions, changed_lines
-from step6_vectors import find_function_code
-from step7_llm import ask_llm
+from graph_review.diff import changed_functions, changed_lines
+from graph_review.vectors import find_function_code
+from graph_review.llm import ask_llm
 
 
 def callers_from_graph(driver, name):
