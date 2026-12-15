@@ -24,14 +24,26 @@ def gpu_placeholder():
     return None
 
 
+# The demo cases never change, so each answer is cached: repeat visitors
+# don't spend the free Groq quota (100 requests per day).
+CACHE = {}
+
+
 def run_review(case_id, use_graph, use_vectors):
-    result = review(ReviewRequest(case_id=case_id, use_graph=use_graph, use_vectors=use_vectors))
-    if isinstance(result, dict):
-        result = Review(**result)
-    rows = [[f.function, f.severity, f.problem] for f in result.findings]
     case = CASES[case_id]
     diff = f"{case['file']}\n- {case['old']}\n+ {case['new']}"
-    return diff, rows
+    key = (case_id, use_graph, use_vectors)
+    if key not in CACHE:
+        try:
+            result = review(ReviewRequest(case_id=case_id, use_graph=use_graph, use_vectors=use_vectors))
+        except Exception as error:
+            if "rate_limit" in str(error) or "429" in str(error):
+                raise gr.Error("The free LLM quota is used up for now. Please try again later.")
+            raise gr.Error(f"Review failed: {type(error).__name__}")
+        if isinstance(result, dict):
+            result = Review(**result)
+        CACHE[key] = [[f.function, f.severity, f.problem] for f in result.findings]
+    return diff, CACHE[key]
 
 
 with gr.Blocks(title="GraphReview") as demo:
@@ -52,7 +64,7 @@ with gr.Blocks(title="GraphReview") as demo:
 
 if __name__ == "__main__":
     # Gradio owns port 7860 (ZeroGPU checks for @spaces.GPU inside launch()).
-    demo.launch(prevent_thread_lock=True)
+    demo.launch(prevent_thread_lock=True, ssr_mode=False)
     # Our FastAPI app lives under /v1: /v1/docs, /v1/cases, /v1/review, /v1/graph.
     demo.app.mount("/v1", api_app)
     demo.block_thread()
