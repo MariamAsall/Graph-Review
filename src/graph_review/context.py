@@ -12,7 +12,7 @@ from graph_review.llm import ask_llm
 
 def callers_from_graph(driver, name):
     records, _, _ = driver.execute_query(
-        "MATCH (c:Function)-[:CALLS*1..3]->(f:Function {name: $name}) "
+        "MATCH (c:Function)-[:CALLS*1..5]->(f:Function {name: $name}) "
         "RETURN DISTINCT c.name AS name",
         name=name,
     )

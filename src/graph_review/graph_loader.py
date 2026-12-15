@@ -24,10 +24,15 @@ def find_calls(folder, function_names):
             if not isinstance(fn, ast.FunctionDef):
                 continue
             for node in ast.walk(fn):
-                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-                    callee = node.func.id
-                    if callee in function_names:
-                        calls.append({"caller": fn.name, "callee": callee})
+                if isinstance(node, ast.Call):
+                    if isinstance(node.func, ast.Name):
+                        callee = node.func.id
+                    elif isinstance(node.func, ast.Attribute):
+                            callee = node.func.attr
+                    else:
+                            continue
+                    if callee in function_names and callee != fn.name:
+                            calls.append({"caller": fn.name, "callee": callee})
     return calls
 
 def main():
@@ -36,6 +41,7 @@ def main():
     driver = GraphDatabase.driver(URI, auth=AUTH)
     driver.verify_connectivity()
     print("Connected to Neo4j")
+    driver.execute_query("MATCH (n) DETACH DELETE n")
 
     for fn in functions:
         driver.execute_query(

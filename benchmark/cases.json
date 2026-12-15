@@ -1,21 +1,34 @@
 [
   {"id": "discount_div10", "file": "shop/pricing.py",
    "old": "percent / 100", "new": "percent / 10",
-   "expected": ["apply_discount", "cart_total", "checkout"]},
+   "expected": ["apply_discount", "bulk_price", "total", "quote_bulk", "checkout", "loyalty_points", "handle_order"]},
 
-  {"id": "discount_plus", "file": "shop/pricing.py",
-   "old": "(1 - percent / 100)", "new": "(1 + percent / 100)",
-   "expected": ["apply_discount", "cart_total", "checkout"]},
+  {"id": "bulk_threshold", "file": "shop/pricing.py",
+   "old": "if qty >= 10:", "new": "if qty > 10:",
+   "expected": ["bulk_price", "quote_bulk"]},
 
-  {"id": "cart_skips_discount", "file": "shop/cart.py",
-   "old": "return apply_discount(subtotal, percent)", "new": "return subtotal",
-   "expected": ["cart_total", "checkout"]},
+  {"id": "reserve_off_by_one", "file": "shop/inventory.py",
+   "old": "if get_stock(sku) < qty:", "new": "if get_stock(sku) <= qty:",
+   "expected": ["reserve", "checkout", "handle_order"]},
 
-  {"id": "checkout_drops_item", "file": "shop/checkout.py",
-   "old": "cart_total(prices, 10)", "new": "cart_total(prices[1:], 10)",
-   "expected": ["checkout"]},
+  {"id": "tax_no_rounding", "file": "shop/checkout.py",
+   "old": "int(round(cents * tax_rate(country)))", "new": "int(cents * tax_rate(country))",
+   "expected": ["compute_tax", "checkout", "handle_order"]},
 
-  {"id": "safe_refactor", "file": "shop/cart.py",
-   "old": "subtotal = sum(prices)", "new": "subtotal = sum(p for p in prices)",
+  {"id": "price_display_div10", "file": "shop/money.py",
+   "old": "{cents / 100:.2f}", "new": "{cents / 10:.2f}",
+   "expected": ["format_price", "checkout", "receipt_lines", "daily_revenue", "handle_order"]},
+
+  {"id": "coupon_case_sensitive", "file": "shop/coupons.py",
+   "old": "code = code.strip().upper()", "new": "code = code.strip()",
+   "expected": ["parse_coupon", "coupon_percent", "total", "checkout", "loyalty_points", "handle_order"]},
+
+  {"id": "safe_rename", "file": "shop/cart.py",
+   "old": "return sum(q for _, q in self.items)", "new": "return sum(qty for _, qty in self.items)",
+   "expected": []},
+
+  {"id": "safe_reorder", "file": "shop/reports.py",
+   "old": "return sum(o[\"gross\"] for o in orders) / len(orders) / 100",
+   "new": "return sum(o[\"gross\"] for o in orders) / 100 / len(orders)",
    "expected": []}
 ]
