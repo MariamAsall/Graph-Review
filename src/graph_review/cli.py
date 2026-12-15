@@ -1,6 +1,6 @@
 import argparse
 
-from graph_review import agents, graph_loader, vectors
+from graph_review import agents, benchmark, graph_loader, vectors
 
 
 def main():
@@ -10,6 +10,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("index", help="Load the code into Neo4j and Qdrant")
     sub.add_parser("review", help="Review the current git diff")
+    sub.add_parser("benchmark", help="Run the planted-bug benchmark")
     args = parser.parse_args()
 
     if args.command == "index":
@@ -17,3 +18,5 @@ def main():
         vectors.main()
     elif args.command == "review":
         agents.main()
+    elif args.command == "benchmark":
+        benchmark.main()

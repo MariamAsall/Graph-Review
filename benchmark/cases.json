@@ -1,0 +1,21 @@
+[
+  {"id": "discount_div10", "file": "shop/pricing.py",
+   "old": "percent / 100", "new": "percent / 10",
+   "expected": ["apply_discount", "cart_total", "checkout"]},
+
+  {"id": "discount_plus", "file": "shop/pricing.py",
+   "old": "(1 - percent / 100)", "new": "(1 + percent / 100)",
+   "expected": ["apply_discount", "cart_total", "checkout"]},
+
+  {"id": "cart_skips_discount", "file": "shop/cart.py",
+   "old": "return apply_discount(subtotal, percent)", "new": "return subtotal",
+   "expected": ["cart_total", "checkout"]},
+
+  {"id": "checkout_drops_item", "file": "shop/checkout.py",
+   "old": "cart_total(prices, 10)", "new": "cart_total(prices[1:], 10)",
+   "expected": ["checkout"]},
+
+  {"id": "safe_refactor", "file": "shop/cart.py",
+   "old": "subtotal = sum(prices)", "new": "subtotal = sum(p for p in prices)",
+   "expected": []}
+]

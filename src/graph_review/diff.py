@@ -6,7 +6,7 @@ from pathlib import Path
 
 def changed_lines():
     diff = subprocess.run(
-        ["git", "diff", "-U0"], capture_output=True, text=True
+        ["git", "diff", "-U0", "--", "shop/"], capture_output=True, text=True
     ).stdout
 
     changes = {}
