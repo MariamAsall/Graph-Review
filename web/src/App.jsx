@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import GraphView from "./GraphView";
 
-const API = "http://localhost:8000";
+const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 function Stat({ label, value, tone }) {
   return (
@@ -32,12 +32,18 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
+  const [cases, setCases] = useState([]);
+  const [caseId, setCaseId] = useState("");
 
   useEffect(() => {
     fetch(`${API}/graph`)
       .then((r) => r.json())
       .then(setGraph)
-      .catch(() => setError("Can't reach the API. Is uvicorn running on port 8000?"));
+      .catch(() => setError("Can't reach the API. It may be waking up, try again in a minute."));
+    fetch(`${API}/cases`)
+      .then((r) => r.json())
+      .then((list) => { setCases(list); if (list.length) setCaseId(list[0].id); })
+      .catch(() => {});
   }, []);
 
   async function runReview() {
@@ -47,7 +53,7 @@ export default function App() {
       const response = await fetch(`${API}/review`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ use_graph: useGraph, use_vectors: useVectors }),
+        body: JSON.stringify({ case_id: caseId || null, use_graph: useGraph, use_vectors: useVectors }),
       });
       if (!response.ok) throw new Error(`API error ${response.status}`);
       const data = await response.json();
@@ -61,6 +67,7 @@ export default function App() {
 
   const flagged = new Set(findings.map((f) => f.function));
   const high = findings.filter((f) => f.severity === "high").length;
+  const current = cases.find((c) => c.id === caseId);
 
   return (
     <div className="app">
@@ -76,6 +83,22 @@ export default function App() {
         <Stat label="high severity" value={high} tone={high ? "danger" : ""} />
       </section>
 
+      <section className="card change">
+        <label>
+          Planted change:{" "}
+          <select value={caseId} onChange={(e) => { setCaseId(e.target.value); setFindings([]); }}>
+            {cases.map((c) => <option key={c.id} value={c.id}>{c.id}</option>)}
+          </select>
+        </label>
+        {current && (
+          <pre className="diff">
+            <span className="file">{current.file}</span>{"\n"}
+            <span className="del">- {current.old}</span>{"\n"}
+            <span className="add">+ {current.new}</span>
+          </pre>
+        )}
+      </section>
+
       <section className="controls">
         <label className="toggle">
           <input type="checkbox" checked={useGraph} onChange={(e) => setUseGraph(e.target.checked)} />
@@ -86,7 +109,7 @@ export default function App() {
           Similar code (Qdrant)
         </label>
         <button onClick={runReview} disabled={loading}>
-          {loading ? <span className="spinner" /> : "Review current changes"}
+          {loading ? <span className="spinner" /> : "Review this change"}
         </button>
       </section>
 
@@ -105,7 +128,7 @@ export default function App() {
         <div className="card">
           <h2>Findings</h2>
           {findings.length === 0 && !loading && (
-            <p className="empty">Plant a bug in <code>shop/</code>, then click review.</p>
+            <p className="empty">Pick a change above, then click review.</p>
           )}
           <ul className="findings">
             {findings.map((f) => (

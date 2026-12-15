@@ -1,26 +1,50 @@
+import ast
+import difflib
+import json
 import os
 import subprocess
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from neo4j import GraphDatabase
 from pydantic import BaseModel
 
 from graph_review.agents import build_graph
 from graph_review.llm import Review
 
-from fastapi.middleware.cors import CORSMiddleware
-
 app = FastAPI(title="GraphReview")
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+CASES = {c["id"]: c for c in json.loads(Path("benchmark/cases.json").read_text())}
+
+
 class ReviewRequest(BaseModel):
+    case_id: str | None = None
     use_graph: bool = True
     use_vectors: bool = True
+
+
+def function_containing(file, text):
+    source = Path(file).read_text()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.FunctionDef) and text in ast.get_source_segment(source, node):
+            return node.name
+    return None
+
+
+def diff_for_case(case):
+    original = Path(case["file"]).read_text()
+    modified = original.replace(case["old"], case["new"])
+    return "".join(difflib.unified_diff(
+        original.splitlines(keepends=True), modified.splitlines(keepends=True),
+        fromfile="a/" + case["file"], tofile="b/" + case["file"],
+    ))
 
 
 @app.get("/health")
@@ -28,19 +52,32 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/cases")
+def cases():
+    return [
+        {"id": c["id"], "file": c["file"], "old": c["old"], "new": c["new"]}
+        for c in CASES.values()
+    ]
+
+
 @app.post("/review", response_model=Review)
 def review(request: ReviewRequest):
-    diff = subprocess.run(
-        ["git", "diff", "--", "shop/"], capture_output=True, text=True
-    ).stdout
-    if not diff:
+    state = {"use_graph": request.use_graph, "use_vectors": request.use_vectors}
+
+    if request.case_id:
+        case = CASES.get(request.case_id)
+        if case is None:
+            raise HTTPException(status_code=404, detail="Unknown case")
+        state["diff"] = diff_for_case(case)
+        state["changed"] = [function_containing(case["file"], case["old"])]
+    else:
+        state["diff"] = subprocess.run(
+            ["git", "diff", "--", "shop/"], capture_output=True, text=True
+        ).stdout
+
+    if not state["diff"]:
         return Review(findings=[])
-    result = build_graph().invoke({
-        "diff": diff,
-        "use_graph": request.use_graph,
-        "use_vectors": request.use_vectors,
-    })
-    return result["final"]
+    return build_graph().invoke(state)["final"]
 
 
 @app.get("/graph")

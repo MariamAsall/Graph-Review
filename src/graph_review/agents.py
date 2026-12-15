@@ -2,23 +2,26 @@ import subprocess
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
-from numpy import diff
 
-from graph_review.llm import Review, ask_llm
 from graph_review.context import build_context
+from graph_review.llm import Review, ask_llm
 
 
-class State(TypedDict):
+class State(TypedDict, total=False):
     diff: str
+    changed: list[str]
+    use_graph: bool
+    use_vectors: bool
     context: str
     draft: Review
     final: Review
-    use_graph: bool
-    use_vectors: bool
 
 
 def context_agent(state: State):
-    return {"context": build_context(state["use_graph"], state["use_vectors"])}
+    return {"context": build_context(
+        state["use_graph"], state["use_vectors"], state.get("changed")
+    )}
+
 
 def reviewer_agent(state: State):
     review = ask_llm(

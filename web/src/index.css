@@ -63,3 +63,13 @@ button:disabled { opacity: .7; cursor: wait; }
 .badge.medium { background: #3a2a0a; color: var(--orange); }
 .badge.low { background: #0f2e18; color: var(--green); }
 .empty { color: var(--muted); }
+
+.change { margin-bottom: 16px; }
+.change label { color: var(--muted); }
+select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+         padding: 6px 10px; font-size: 14px; margin-left: 6px; }
+.diff { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+        margin: 12px 0 0; font-size: 13px; overflow-x: auto; }
+.diff .file { color: var(--muted); }
+.diff .del { color: var(--red); }
+.diff .add { color: var(--green); }
