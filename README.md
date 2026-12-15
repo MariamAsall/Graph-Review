@@ -15,8 +15,11 @@ pinned: false
 
 GraphReview reviews a code change the way a senior engineer would. It doesn't stop at the lines that changed: it follows the **call graph** to find every function that depends on the change, pulls in **similar code** with vector search, and lets a team of **LLM agents** decide what actually broke.
 
-**Live demo:** https://huggingface.co/spaces/mariam010/graphreview-api
-**REST API docs:** https://mariam010-graphreview-api.hf.space/v1/docs
+- **Live dashboard:** https://graph-review.vercel.app
+- **Live demo (Hugging Face):** https://huggingface.co/spaces/mariam010/graphreview-api
+- **REST API docs:** https://mariam010-graphreview-api.hf.space/v1/docs
+
+SCREENSHOT_HERE
 
 ---
 
@@ -149,6 +152,7 @@ See experiment results with `uv run mlflow ui --backend-store-uri sqlite:///mlfl
 
 - **Graph:** Neo4j AuraDB Free (cloud).
 - **Vectors:** Qdrant in embedded mode inside the app (`QDRANT_URL=qdrant_local`). Set `QDRANT_URL` to an `http` URL to use a Qdrant server instead.
+- **Dashboard:** React + Vite on Vercel, calling the API through `VITE_API_URL` (CORS limited by `ALLOWED_ORIGINS`).
 - **App:** Hugging Face Spaces. `app.py` indexes the code at startup, then serves the FastAPI routes plus a Gradio page.
 - **Secrets** (`NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, `GROQ_API_KEY`) are environment variables, never stored in the repo.
 - A `Dockerfile` is included to run the API in any container platform.
