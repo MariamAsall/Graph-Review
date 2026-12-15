@@ -21,7 +21,8 @@ GraphReview reviews a code change the way a senior engineer would. It doesn't st
 - **Live demo (Hugging Face):** https://huggingface.co/spaces/mariam010/graphreview-api
 - **REST API docs:** https://mariam010-graphreview-api.hf.space/v1/docs
 
-DASHBOARD_SCREENSHOT_HERE
+<img width="950" height="795" alt="image" src="https://github.com/user-attachments/assets/6c119932-d27d-473e-bd45-9643929cf9a2" />
+
 
 *The live dashboard: one changed line in `apply_discount`, seven affected functions found through the call graph.*
 
