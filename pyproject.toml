@@ -1,7 +1,7 @@
 [project]
 name = "graph-review"
 version = "0.1.0"
-description = "Add your description here"
+description = "GraphRAG code reviewer that finds every function a change breaks"
 readme = "README.md"
 authors = [
     { name = "MariamAsall", email = "mariamasal075@gmail.com" }
