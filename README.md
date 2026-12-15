@@ -11,6 +11,8 @@ pinned: false
 
 # GraphReview
 
+![CI](https://github.com/MariamAsall/Graph-Review/actions/workflows/ci.yml/badge.svg)
+
 **GraphRAG code review: who else breaks when this changes?**
 
 GraphReview reviews a code change the way a senior engineer would. It doesn't stop at the lines that changed: it follows the **call graph** to find every function that depends on the change, pulls in **similar code** with vector search, and lets a team of **LLM agents** decide what actually broke.
@@ -19,7 +21,9 @@ GraphReview reviews a code change the way a senior engineer would. It doesn't st
 - **Live demo (Hugging Face):** https://huggingface.co/spaces/mariam010/graphreview-api
 - **REST API docs:** https://mariam010-graphreview-api.hf.space/v1/docs
 
-SCREENSHOT_HERE
+DASHBOARD_SCREENSHOT_HERE
+
+*The live dashboard: one changed line in `apply_discount`, seven affected functions found through the call graph.*
 
 ---
 
@@ -67,6 +71,12 @@ flowchart LR
 4. **Review with agents (LangGraph).** A context agent builds the prompt, a reviewer agent drafts findings, and a verifier agent checks them. Output is validated with Pydantic and retried if the model returns bad JSON.
 5. **Serve.** FastAPI exposes the review, the graph and the benchmark cases. A React dashboard draws the call graph and highlights affected functions.
 
+## PR review bot
+
+Every pull request that touches `shop/` is reviewed automatically. A GitHub Actions workflow starts a temporary Neo4j service container, indexes the PR's code, runs the agents on the diff against `main`, and posts the findings as a comment.
+
+PR_BOT_SCREENSHOT_HERE
+
 ## Tech stack
 
 | Area | Tools |
@@ -78,7 +88,7 @@ flowchart LR
 | Evaluation | Custom benchmark, precision / recall / F1, ablation study, MLflow tracking |
 | Backend | FastAPI, uvicorn, CLI (`graphreview index / review / benchmark`) |
 | Frontend | React + Vite (dashboard), Gradio (hosted demo) |
-| DevOps | Docker, uv, Hugging Face Spaces, Neo4j Aura |
+| DevOps | Docker, uv, GitHub Actions (CI tests + PR bot), Vercel, Hugging Face Spaces, Neo4j Aura |
 
 ## Project structure
 
@@ -98,6 +108,8 @@ Graph-Review/
 ├── shop/                 # sample codebase (23 functions, 21 calls) used for the demo
 ├── benchmark/cases.json  # planted bugs with expected affected functions
 ├── web/                  # React dashboard
+├── tests/                # pytest: metrics, AST parsing, benchmark data
+├── .github/workflows/    # ci.yml (tests) and pr-review.yml (PR bot)
 ├── app.py                # Hugging Face Space entrypoint (FastAPI + Gradio)
 ├── Dockerfile            # container image for the API
 └── pyproject.toml
@@ -137,6 +149,8 @@ uv run --env-file .env uvicorn graph_review.api:app   # API on http://localhost:
 cd web && npm install && npm run dev            # dashboard on http://localhost:5173
 ```
 
+Run the tests with `uv run pytest`.
+
 See experiment results with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 
 ## API
@@ -161,5 +175,5 @@ See experiment results with `uv run mlflow ui --backend-store-uri sqlite:///mlfl
 
 - [ ] Docker Compose for the full stack
 - [ ] Kubernetes (minikube) manifests
-- [ ] GitHub Actions: tests, and a bot that comments GraphReview findings on pull requests
+- [x] GitHub Actions: tests, and a bot that comments GraphReview findings on pull requests
 - [ ] Support more languages than Python
