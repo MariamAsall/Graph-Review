@@ -23,6 +23,9 @@ app.add_middleware(
 
 CASES = {c["id"]: c for c in json.loads(Path("benchmark/cases.json").read_text())}
 
+# Demo cases never change, so their reviews are cached to save LLM quota.
+REVIEW_CACHE = {}
+
 
 class ReviewRequest(BaseModel):
     case_id: str | None = None
@@ -77,7 +80,18 @@ def review(request: ReviewRequest):
 
     if not state["diff"]:
         return Review(findings=[])
-    return build_graph().invoke(state)["final"]
+    key = (request.case_id, request.use_graph, request.use_vectors)
+    if request.case_id and key in REVIEW_CACHE:
+        return REVIEW_CACHE[key]
+    try:
+        result = build_graph().invoke(state)["final"]
+    except Exception as error:
+        if "rate_limit" in str(error) or "429" in str(error):
+            raise HTTPException(status_code=429, detail="Free LLM quota used up, try again later")
+        raise
+    if request.case_id:
+        REVIEW_CACHE[key] = result
+    return result
 
 
 @app.get("/graph")

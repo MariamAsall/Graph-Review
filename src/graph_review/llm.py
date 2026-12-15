@@ -4,8 +4,8 @@ from groq import Groq
 from pydantic import BaseModel, ValidationError
 
 
-#MODEL = "openai/gpt-oss-120b"
-MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
+MODEL = "openai/gpt-oss-120b"
+#MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
 class Finding(BaseModel):
     function: str
     problem: str
