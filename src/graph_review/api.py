@@ -8,9 +8,16 @@ from pydantic import BaseModel
 from graph_review.agents import build_graph
 from graph_review.llm import Review
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI(title="GraphReview")
 
-
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 class ReviewRequest(BaseModel):
     use_graph: bool = True
     use_vectors: bool = True
