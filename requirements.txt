@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+neo4j
+qdrant-client
+fastembed
+groq
+pydantic
+langgraph
+spaces
