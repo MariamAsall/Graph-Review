@@ -2,10 +2,9 @@ import os
 
 from fastembed import TextEmbedding
 from neo4j import GraphDatabase
-from qdrant_client import QdrantClient
 
 from graph_review.diff import changed_functions, changed_lines
-from graph_review.vectors import find_function_code
+from graph_review.vectors import find_function_code, get_qdrant
 
 
 def callers_from_graph(driver, name):
@@ -29,10 +28,7 @@ def build_context(use_graph=True, use_vectors=True, changed=None):
         os.environ["NEO4J_URI"],
         auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"]),
     )
-    qdrant = QdrantClient(
-        url=os.environ.get("QDRANT_URL", "http://localhost:6333"),
-        api_key=os.environ.get("QDRANT_API_KEY"),
-    )
+    qdrant = get_qdrant()
     model = TextEmbedding("BAAI/bge-small-en-v1.5")
 
     if changed is None:

@@ -3,3 +3,5 @@ __pycache__/
 .env
 mlflow.db
 mlruns/
+.env.cloud
+qdrant_local/

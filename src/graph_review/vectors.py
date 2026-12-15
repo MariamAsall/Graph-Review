@@ -1,8 +1,19 @@
 import ast
+import os
+from functools import lru_cache
 from pathlib import Path
+
 from fastembed import TextEmbedding
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
+
+
+@lru_cache
+def get_qdrant():
+    url = os.environ.get("QDRANT_URL", "http://localhost:6333")
+    if url.startswith("http"):
+        return QdrantClient(url=url, api_key=os.environ.get("QDRANT_API_KEY"))
+    return QdrantClient(path=url)
 
 
 def find_function_code(folder):
@@ -22,7 +33,7 @@ def main():
     model = TextEmbedding("BAAI/bge-small-en-v1.5")
     vectors = list(model.embed([f["code"] for f in functions]))
 
-    client = QdrantClient(url="http://localhost:6333")
+    client = get_qdrant()
     if client.collection_exists("code"):
         client.delete_collection("code")
     client.create_collection(
@@ -42,6 +53,8 @@ def main():
     hits = client.query_points("code", query=query, limit=3).points
     for hit in hits:
         print(round(hit.score, 3), hit.payload["name"])
+    client.close()
+    get_qdrant.cache_clear()
 
 
 if __name__ == "__main__":
