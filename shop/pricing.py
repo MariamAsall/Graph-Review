@@ -11,7 +11,7 @@ def tax_rate(country: str) -> float:
 
 def apply_discount(cents: int, percent: float) -> int:
     """Apply a percentage discount. `percent` is in the range 0..100."""
-    return int(cents * (1 - percent / 100))
+    return int(cents * (1 - percent / 10))
 
 
 def unit_price_cents(product: dict) -> int:
