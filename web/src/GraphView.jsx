@@ -19,7 +19,7 @@ export default function GraphView({ graph, flagged, selected, onSelect }) {
   }
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="graph">
+    <svg viewBox={`-90 -10 ${size + 180} ${size + 20}`} className="graph">
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5"
                 markerWidth="7" markerHeight="7" orient="auto">
