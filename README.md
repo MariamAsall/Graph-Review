@@ -76,7 +76,8 @@ flowchart LR
 
 Every pull request that touches `shop/` is reviewed automatically. A GitHub Actions workflow starts a temporary Neo4j service container, indexes the PR's code, runs the agents on the diff against `main`, and posts the findings as a comment.
 
-PR_BOT_SCREENSHOT_HERE
+<img width="631" height="322" alt="image" src="https://github.com/user-attachments/assets/0d055ed5-af80-4e52-9a2a-0b5c770ed9d3" />
+
 
 ## Tech stack
 
