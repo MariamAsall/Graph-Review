@@ -17,7 +17,7 @@ class Review(BaseModel):
 
 
 def ask_llm(prompt):
-    client = Groq(api_key=os.environ["GROQ_API_KEY"])
+    client = Groq(api_key=os.environ["GROQ_API_KEY"], max_retries=6)
     response = client.chat.completions.create(
         model=MODEL,
         messages=[

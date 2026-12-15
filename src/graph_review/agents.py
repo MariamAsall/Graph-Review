@@ -13,11 +13,12 @@ class State(TypedDict):
     context: str
     draft: Review
     final: Review
+    use_graph: bool
+    use_vectors: bool
 
 
 def context_agent(state: State):
-    return {"context": build_context()}
-
+    return {"context": build_context(state["use_graph"], state["use_vectors"])}
 
 def reviewer_agent(state: State):
     review = ask_llm(
@@ -55,7 +56,7 @@ def main():
     diff = subprocess.run(
         ["git", "diff", "--", "shop/"], capture_output=True, text=True
     ).stdout
-    result = build_graph().invoke({"diff": diff})
+    result = build_graph().invoke({"diff": diff, "use_graph": True, "use_vectors": True})
 
     print(f"Reviewer found {len(result['draft'].findings)}, "
           f"verifier kept {len(result['final'].findings)}\n")

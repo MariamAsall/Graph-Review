@@ -25,7 +25,7 @@ def similar_from_vectors(qdrant, model, code, name):
     return [h.payload["name"] for h in hits if h.payload["name"] != name]
 
 
-def build_context():
+def build_context(use_graph=True, use_vectors=True):
     code = {f["name"]: f["code"] for f in find_function_code("shop")}
     driver = GraphDatabase.driver(
         os.environ["NEO4J_URI"],
@@ -36,8 +36,8 @@ def build_context():
 
     parts = []
     for name in changed_functions(changed_lines()):
-        callers = callers_from_graph(driver, name)
-        similar = similar_from_vectors(qdrant, model, code[name], name)
+        callers = callers_from_graph(driver, name) if use_graph else []
+        similar = similar_from_vectors(qdrant, model, code[name], name) if use_vectors else []
         print(f"{name}: callers={callers} similar={similar}")
         for other in callers:
             parts.append(f"# {other} depends on {name}\n{code[other]}")
