@@ -1,3 +1,4 @@
+import os
 import ast
 import re
 import subprocess
@@ -5,9 +6,9 @@ from pathlib import Path
 
 
 def changed_lines():
-    diff = subprocess.run(
-        ["git", "diff", "-U0", "--", "shop/"], capture_output=True, text=True
-    ).stdout
+    base = os.environ.get("GRAPHREVIEW_BASE")
+    cmd = ["git", "diff", "-U0"] + ([base] if base else []) + ["--", "shop/"]
+    diff = subprocess.run(cmd, capture_output=True, text=True).stdout
 
     changes = {}
     current_file = None

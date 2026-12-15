@@ -1,3 +1,4 @@
+import os
 import subprocess
 from typing import TypedDict
 
@@ -59,9 +60,13 @@ def build_graph():
 
 
 def main():
-    diff = subprocess.run(
-        ["git", "diff", "--", "shop/"], capture_output=True, text=True
-    ).stdout
+    base = os.environ.get("GRAPHREVIEW_BASE")
+    cmd = ["git", "diff"] + ([base] if base else []) + ["--", "shop/"]
+    diff = subprocess.run(cmd, capture_output=True, text=True).stdout
+    if not diff:
+        print("No changes in shop/")
+        return
+
     result = build_graph().invoke({"diff": diff, "use_graph": True, "use_vectors": True})
 
     print(f"Reviewer found {len(result['draft'].findings)}, "
