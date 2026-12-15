@@ -6,10 +6,10 @@ os.environ.setdefault("QDRANT_URL", "qdrant_local")
 
 import gradio as gr
 import spaces
-import uvicorn
 
 from graph_review import graph_loader, vectors
-from graph_review.api import CASES, ReviewRequest, app, review
+from graph_review.api import CASES, ReviewRequest, review
+from graph_review.api import app as api_app
 from graph_review.llm import Review
 
 # Fill Neo4j Aura and the embedded Qdrant once, when the Space starts.
@@ -39,7 +39,7 @@ with gr.Blocks(title="GraphReview") as demo:
         "# GraphReview\n"
         "GraphRAG code review: who else breaks when this changes? "
         "Pick a planted bug and let the agents review it. "
-        "The REST API is at [/docs](/docs)."
+        "The REST API is at [/v1/docs](/v1/docs)."
     )
     with gr.Row():
         case = gr.Dropdown(list(CASES), value=list(CASES)[0], label="Planted change")
@@ -50,8 +50,9 @@ with gr.Blocks(title="GraphReview") as demo:
     findings = gr.Dataframe(headers=["function", "severity", "problem"], label="Findings", wrap=True)
     button.click(run_review, [case, use_graph, use_vectors], [diff, findings])
 
-# API routes (/docs, /cases, /review, /graph) stay first; the Gradio page lives at /.
-app = gr.mount_gradio_app(app, demo, path="/")
-
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=7860)
+    # Gradio owns port 7860 (ZeroGPU checks for @spaces.GPU inside launch()).
+    demo.launch(prevent_thread_lock=True)
+    # Our FastAPI app lives under /v1: /v1/docs, /v1/cases, /v1/review, /v1/graph.
+    demo.app.mount("/v1", api_app)
+    demo.block_thread()

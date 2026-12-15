@@ -16,7 +16,7 @@ pinned: false
 GraphReview reviews a code change the way a senior engineer would. It doesn't stop at the lines that changed: it follows the **call graph** to find every function that depends on the change, pulls in **similar code** with vector search, and lets a team of **LLM agents** decide what actually broke.
 
 **Live demo:** https://huggingface.co/spaces/mariam010/graphreview-api
-**REST API docs:** https://mariam010-graphreview-api.hf.space/docs
+**REST API docs:** https://mariam010-graphreview-api.hf.space/v1/docs
 
 ---
 
