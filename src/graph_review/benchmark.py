@@ -6,6 +6,9 @@ from pathlib import Path
 from graph_review.agents import build_graph
 from graph_review.metrics import precision_recall_f1
 
+import mlflow
+from graph_review.llm import MODEL
+
 CASES = Path("benchmark/cases.json")
 MODES = {
     "diff_only":    (False, False),
@@ -54,4 +57,17 @@ def main():
     print(f"\n{'mode':<14}{'precision':>10}{'recall':>8}{'f1':>6}")
     for mode, s in results.items():
         print(f"{mode:<14}{s['precision']:>10.2f}{s['recall']:>8.2f}{s['f1']:>6.2f}")
+        mlflow.set_tracking_uri("sqlite:///mlflow.db")
+    mlflow.set_experiment("graphreview-benchmark")
+    for mode, scores in results.items():
+        use_graph, use_vectors = MODES[mode]
+        with mlflow.start_run(run_name=mode):
+            mlflow.log_params({
+                "mode": mode,
+                "model": MODEL,
+                "use_graph": use_graph,
+                "use_vectors": use_vectors,
+                "cases": len(cases),
+            })
+            mlflow.log_metrics(scores)
     return results
