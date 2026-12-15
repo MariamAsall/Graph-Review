@@ -35,8 +35,11 @@ def reviewer_agent(state: State):
 def verifier_agent(state: State):
     review = ask_llm(
         "You are a strict verifier. Below are findings from a code review. "
-        "Keep only findings that are clearly true based on the code shown. "
-        "Remove guesses and duplicates.\n\n"
+        "Remove guesses, duplicates and findings that contradict the code. "
+        "IMPORTANT: a function that calls the changed function (directly or "
+        "through other functions) and uses its result IS affected, even if its "
+        "own code did not change. Keep those findings; the RELATED CODE "
+        "section marks them with 'depends on'.\n\n"
         f"FINDINGS:\n{state['draft'].model_dump_json()}\n\n"
         f"DIFF:\n{state['diff']}\n\nRELATED CODE:\n{state['context']}"
     )
