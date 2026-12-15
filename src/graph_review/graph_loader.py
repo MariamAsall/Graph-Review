@@ -1,10 +1,9 @@
 import ast
 import os
 from pathlib import Path
+
 from neo4j import GraphDatabase
 
-URI = os.environ["NEO4J_URI"]
-AUTH = (os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"])
 
 def find_functions(folder):
     functions = []
@@ -28,17 +27,21 @@ def find_calls(folder, function_names):
                     if isinstance(node.func, ast.Name):
                         callee = node.func.id
                     elif isinstance(node.func, ast.Attribute):
-                            callee = node.func.attr
+                        callee = node.func.attr
                     else:
-                            continue
+                        continue
                     if callee in function_names and callee != fn.name:
-                            calls.append({"caller": fn.name, "callee": callee})
+                        calls.append({"caller": fn.name, "callee": callee})
     return calls
+
 
 def main():
     functions = find_functions("shop")
 
-    driver = GraphDatabase.driver(URI, auth=AUTH)
+    driver = GraphDatabase.driver(
+        os.environ["NEO4J_URI"],
+        auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"]),
+    )
     driver.verify_connectivity()
     print("Connected to Neo4j")
     driver.execute_query("MATCH (n) DETACH DELETE n")
@@ -48,9 +51,7 @@ def main():
             "MERGE (f:Function {name: $name}) SET f.file = $file",
             name=fn["name"], file=fn["file"],
         )
-
     print(f"Saved {len(functions)} functions")
-
 
     names = {fn["name"] for fn in functions}
     calls = find_calls("shop", names)
@@ -63,10 +64,10 @@ def main():
             """,
             caller=call["caller"], callee=call["callee"],
         )
-
     print(f"Saved {len(calls)} calls")
 
     driver.close()
+
 
 if __name__ == "__main__":
     main()
