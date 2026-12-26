@@ -3,17 +3,22 @@ import sys
 
 sys.path.insert(0, "src")
 os.environ.setdefault("QDRANT_URL", "qdrant_local")
+os.environ.setdefault("GRAPH_FALLBACK", "1")
 
 import gradio as gr
 import spaces
 
-from graph_review import graph_loader, vectors
+from graph_review import graph_loader, graph_store, vectors
 from graph_review.api import CASES, ReviewRequest, review
 from graph_review.api import app as api_app
 from graph_review.llm import Review
 
 # Fill Neo4j Aura and the embedded Qdrant once, when the Space starts.
-graph_loader.main()
+# If the free Neo4j database is paused or gone, the demo still starts.
+try:
+    graph_loader.main()
+except Exception as error:
+    graph_store.use_memory(error)
 vectors.main()
 
 

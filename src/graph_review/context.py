@@ -1,19 +1,8 @@
-import os
-
 from fastembed import TextEmbedding
-from neo4j import GraphDatabase
 
 from graph_review.diff import changed_functions, changed_lines
+from graph_review.graph_store import get_callers
 from graph_review.vectors import find_function_code, get_qdrant
-
-
-def callers_from_graph(driver, name):
-    records, _, _ = driver.execute_query(
-        "MATCH (c:Function)-[:CALLS*1..5]->(f:Function {name: $name}) "
-        "RETURN DISTINCT c.name AS name",
-        name=name,
-    )
-    return [r["name"] for r in records]
 
 
 def similar_from_vectors(qdrant, model, code, name):
@@ -24,10 +13,6 @@ def similar_from_vectors(qdrant, model, code, name):
 
 def build_context(use_graph=True, use_vectors=True, changed=None):
     code = {f["name"]: f["code"] for f in find_function_code("shop")}
-    driver = GraphDatabase.driver(
-        os.environ["NEO4J_URI"],
-        auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"]),
-    )
     qdrant = get_qdrant()
     model = TextEmbedding("BAAI/bge-small-en-v1.5")
 
@@ -36,7 +21,7 @@ def build_context(use_graph=True, use_vectors=True, changed=None):
 
     parts = []
     for name in changed:
-        callers = callers_from_graph(driver, name) if use_graph else []
+        callers = get_callers(name) if use_graph else []
         similar = similar_from_vectors(qdrant, model, code[name], name) if use_vectors else []
         print(f"{name}: callers={callers} similar={similar}")
         for other in callers:
@@ -44,5 +29,4 @@ def build_context(use_graph=True, use_vectors=True, changed=None):
         for other in similar:
             if other not in callers:
                 parts.append(f"# {other} has similar code to {name}\n{code[other]}")
-    driver.close()
     return "\n\n".join(parts)

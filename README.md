@@ -13,125 +13,185 @@ pinned: false
 
 ![CI](https://github.com/MariamAsall/Graph-Review/actions/workflows/ci.yml/badge.svg)
 
-**GraphRAG code review: who else breaks when this changes?**
+**An AI code reviewer that finds every function a change breaks, not only the lines you edited.**
 
-GraphReview reviews a code change the way a senior engineer would. It doesn't stop at the lines that changed: it follows the **call graph** to find every function that depends on the change, pulls in **similar code** with vector search, and lets a team of **LLM agents** decide what actually broke.
+GraphReview combines a **call graph** (Neo4j), **vector search** (Qdrant) and a team of **LLM agents** (LangGraph) to answer one question: *who else breaks when this changes?*
 
-- **Live dashboard:** https://graph-review.vercel.app
-- **Live demo (Hugging Face):** https://huggingface.co/spaces/mariam010/graphreview-api
-- **REST API docs:** https://mariam010-graphreview-api.hf.space/v1/docs
+| | Link |
+|---|---|
+| **Live dashboard** | https://graph-review.vercel.app |
+| **Hugging Face demo** | https://huggingface.co/spaces/mariam010/graphreview-api |
+| **API docs** | https://mariam010-graphreview-api.hf.space/v1/docs |
 
-<img width="950" height="795" alt="image" src="https://github.com/user-attachments/assets/6c119932-d27d-473e-bd45-9643929cf9a2" />
+> The demo runs on free hosting. If it has been idle, give it a minute to wake up.
 
+<img width="950" alt="GraphReview dashboard showing seven affected functions highlighted in the call graph" src="https://github.com/user-attachments/assets/6c119932-d27d-473e-bd45-9643929cf9a2" />
 
-*The live dashboard: one changed line in `apply_discount`, seven affected functions found through the call graph.*
+*The live dashboard. One changed line in `apply_discount`, seven affected functions found through the call graph.*
 
----
+## Contents
 
-## Why
+- [What is GraphReview?](#what-is-graphreview)
+- [Try the demo](#try-the-demo)
+- [Results](#results)
+- [How it works](#how-it-works)
+- [PR review bot](#pr-review-bot)
+- [Tech stack](#tech-stack)
+- [Run it locally](#run-it-locally)
+- [API](#api)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Limitations](#limitations)
+- [Roadmap](#roadmap)
 
-A normal LLM reviewer sees only the diff. If you change `apply_discount`, the diff looks harmless, but `total`, `checkout`, `loyalty_points` and `handle_order` all call it and silently start returning wrong numbers. GraphReview finds those hidden victims.
+## What is GraphReview?
 
-| Change | Diff-only review finds | GraphReview finds |
-|---|---|---|
-| `percent / 100` to `percent / 10` in `apply_discount` | `apply_discount` | `apply_discount`, `total`, `bulk_price`, `quote_bulk`, `checkout`, `loyalty_points`, `handle_order` |
+A normal LLM reviewer sees only the diff. Take this one-line change:
+
+```diff
+# shop/pricing.py, inside apply_discount()
+- percent / 100
++ percent / 10
+```
+
+The bug is in one function, but other functions call it, and more functions call those. None of their code changed, yet they all start returning wrong numbers:
+
+```mermaid
+flowchart LR
+    A[apply_discount<br/>changed line] --> B[total]
+    A --> C[bulk_price]
+    B --> D[checkout]
+    B --> E[loyalty_points]
+    C --> F[quote_bulk]
+    D --> G[handle_order]
+```
+
+| Review type | Functions it flags |
+|---|---|
+| Diff only | `apply_discount` |
+| **GraphReview** | `apply_discount`, `total`, `bulk_price`, `quote_bulk`, `checkout`, `loyalty_points`, `handle_order` |
+
+**Main features**
+
+- Finds direct and indirect callers of a changed function, up to 5 calls away
+- Finds functions with similar code
+- Reviews the change with one agent and checks the findings with a second one
+- Shows the affected functions on an interactive call graph
+- Comments on pull requests automatically
+- Measures its own accuracy with a benchmark of planted bugs
+
+## Try the demo
+
+1. Open https://graph-review.vercel.app.
+2. Choose a planted change, such as `discount_div10`.
+3. Click **Review this change**. Affected functions turn red in the graph, and each finding explains the problem.
+4. Untick **Graph context (Neo4j)** and review again to compare the result without the call graph.
 
 ## Results
 
-Benchmark: 8 planted changes (6 real bugs, 2 safe refactors) in a 23-function shop codebase. Each mode is scored on which functions it flags compared with the true list of affected functions. Model: `openai/gpt-oss-20b` on Groq. Runs are tracked in MLflow.
+The benchmark has 8 planted changes (6 real bugs and 2 safe refactors) in a sample shop codebase with 23 functions and 21 calls. Each mode is scored by comparing the functions it flags with the functions that are really affected. These scores were measured with `openai/gpt-oss-20b` on Groq and tracked in MLflow.
 
 | Mode | Context given to the LLM | Precision | Recall | F1 |
 |---|---|---|---|---|
-| diff_only | the diff | 1.00 | 0.23 | 0.38 |
+| diff only | the diff | 1.00 | 0.23 | 0.38 |
 | vector | diff + similar code (Qdrant) | 1.00 | 0.42 | 0.59 |
 | graph | diff + callers (Neo4j) | 1.00 | 0.92 | 0.96 |
 | **graph + vector** | diff + callers + similar code | **1.00** | **0.96** | **0.98** |
 
-Graph context lifts recall from 0.23 to 0.96 with no loss in precision.
+**Adding graph and vector context raises recall from 0.23 to 0.96 with no loss in precision.** Most of that gain comes from the call graph.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     A[Python code] -->|AST parser| B[(Neo4j<br/>call graph)]
-    A -->|fastembed| C[(Qdrant<br/>code vectors)]
+    A -->|embeddings| C[(Qdrant<br/>code vectors)]
     D[git diff] --> E[Context agent]
-    B -->|callers up to 5 hops| E
-    C -->|similar functions| E
+    B -->|callers| E
+    C -->|similar code| E
     E --> F[Reviewer agent]
     F --> G[Verifier agent]
-    G --> H[Findings JSON]
-    H --> I[FastAPI]
-    I --> J[React dashboard]
-    I --> K[Gradio demo]
+    G --> H[Findings]
+    H --> I[Dashboard, API<br/>and PR comment]
 ```
 
-1. **Index.** `ast` parses every function and every call. Functions become `Function` nodes and calls become `CALLS` edges in Neo4j. Each function's code is embedded with `BAAI/bge-small-en-v1.5` and stored in Qdrant.
-2. **Find the change.** `git diff -U0` gives the changed lines, which are mapped back to the functions that contain them.
-3. **Retrieve context (GraphRAG).** A Cypher query `MATCH (c)-[:CALLS*1..5]->(f)` finds every direct and indirect caller. Qdrant adds functions with similar code.
-4. **Review with agents (LangGraph).** A context agent builds the prompt, a reviewer agent drafts findings, and a verifier agent checks them. Output is validated with Pydantic and retried if the model returns bad JSON.
-5. **Serve.** FastAPI exposes the review, the graph and the benchmark cases. A React dashboard draws the call graph and highlights affected functions.
+1. **Index the code.** Python's `ast` module finds every function and call. Neo4j stores them as `Function` nodes joined by `CALLS` edges. Each function is also embedded with `BAAI/bge-small-en-v1.5` and stored in Qdrant.
+2. **Find what changed.** Changed lines from `git diff` are matched to the functions that contain them.
+3. **Collect context (GraphRAG).** This Cypher query finds every direct and indirect caller, and Qdrant adds similar functions:
+   ```cypher
+   MATCH (c:Function)-[:CALLS*1..5]->(f:Function {name: $name})
+   RETURN DISTINCT c.name AS name
+   ```
+4. **Review with agents (LangGraph).** Three steps run in order:
+   - **Context agent:** collects the related code. It doesn't call the LLM.
+   - **Reviewer agent:** drafts the list of findings.
+   - **Verifier agent:** removes guesses, duplicates and findings that contradict the code.
+5. **Return the findings.** Pydantic validates the LLM's JSON, and the request is retried if the format is wrong. Each finding has a function name, a problem and a severity.
 
 ## PR review bot
 
-Every pull request that touches `shop/` is reviewed automatically. A GitHub Actions workflow starts a temporary Neo4j service container, indexes the PR's code, runs the agents on the diff against `main`, and posts the findings as a comment.
+Every pull request that changes `shop/` is reviewed automatically. GitHub Actions starts a temporary Neo4j, indexes the code in the pull request, runs the agents on the diff and posts the findings as a comment.
 
-<img width="631" height="322" alt="image" src="https://github.com/user-attachments/assets/0d055ed5-af80-4e52-9a2a-0b5c770ed9d3" />
+<img width="631" alt="GraphReview findings posted as a comment on a pull request" src="https://github.com/user-attachments/assets/0d055ed5-af80-4e52-9a2a-0b5c770ed9d3" />
 
+*The bot's comment on a pull request with the discount bug.*
 
 ## Tech stack
 
-| Area | Tools |
-|---|---|
-| LLM | Groq API (`gpt-oss-120b` / `gpt-oss-20b`), JSON mode, Pydantic validation |
-| GraphRAG | Neo4j (Cypher, AuraDB in the cloud), Python `ast` |
-| Vector search | Qdrant, fastembed (`bge-small-en-v1.5`) |
-| Agents | LangGraph (context, reviewer and verifier agents) |
-| Evaluation | Custom benchmark, precision / recall / F1, ablation study, MLflow tracking |
-| Backend | FastAPI, uvicorn, CLI (`graphreview index / review / benchmark`) |
-| Frontend | React + Vite (dashboard), Gradio (hosted demo) |
-| DevOps | Docker, uv, GitHub Actions (CI tests + PR bot), Vercel, Hugging Face Spaces, Neo4j Aura |
-
-## Project structure
-
-```
-Graph-Review/
-├── src/graph_review/
-│   ├── graph_loader.py   # parse code with ast, load functions and calls into Neo4j
-│   ├── vectors.py        # embed functions into Qdrant (server or embedded mode)
-│   ├── diff.py           # read git diff and map changed lines to functions
-│   ├── context.py        # GraphRAG retrieval: callers from Neo4j + similar code from Qdrant
-│   ├── llm.py            # Groq client, Pydantic schema, retries
-│   ├── agents.py         # LangGraph pipeline: context, reviewer, verifier
-│   ├── metrics.py        # precision / recall / F1
-│   ├── benchmark.py      # run planted bugs in 4 modes, log to MLflow
-│   ├── api.py            # FastAPI: /health /cases /review /graph
-│   └── cli.py            # graphreview command
-├── shop/                 # sample codebase (23 functions, 21 calls) used for the demo
-├── benchmark/cases.json  # planted bugs with expected affected functions
-├── web/                  # React dashboard
-├── tests/                # pytest: metrics, AST parsing, benchmark data
-├── .github/workflows/    # ci.yml (tests) and pr-review.yml (PR bot)
-├── app.py                # Hugging Face Space entrypoint (FastAPI + Gradio)
-├── Dockerfile            # container image for the API
-└── pyproject.toml
-```
+| Area | Tools | Used for |
+|---|---|---|
+| Language | Python 3.12, JavaScript | Backend and dashboard |
+| LLM | Groq API (`gpt-oss-120b`), Pydantic | Reviewing code and validating the output |
+| Agents | LangGraph | Context, reviewer and verifier pipeline |
+| Graph database | Neo4j, Cypher | Storing and searching the call graph |
+| Vector database | Qdrant, fastembed | Finding similar code |
+| Code parsing | Python `ast` | Extracting functions and calls |
+| Backend | FastAPI, uvicorn | REST API |
+| Frontend | React, Vite, Gradio | Dashboard and Hugging Face demo |
+| Evaluation | MLflow, precision / recall / F1 | Benchmark and experiment tracking |
+| Testing and CI | pytest, GitHub Actions | Tests on every push, and the PR bot |
+| Packaging | uv, Docker, Docker Compose | Dependencies and the local stack |
+| Hosting | Vercel, Hugging Face Spaces, Neo4j AuraDB | The live demo |
 
 ## Run it locally
 
-Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), Docker, Node.js, and a free [Groq API key](https://console.groq.com).
+You need Docker, Node.js and a free [Groq API key](https://console.groq.com).
+
+### Option 1: Docker Compose
+
+```bash
+git clone https://github.com/MariamAsall/Graph-Review.git
+cd Graph-Review
+echo "GROQ_API_KEY=your-groq-key" > .env
+docker compose up --build
+```
+
+This starts Neo4j, Qdrant and the API, and indexes the sample code. Then start the dashboard in a second terminal:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+| Service | Address |
+|---|---|
+| Dashboard | http://localhost:5173 |
+| API docs | http://localhost:8000/docs |
+| Neo4j browser | http://localhost:7474 (login `neo4j` / `graphreview`) |
+
+### Option 2: Python and uv
+
+This option also needs Python 3.12 and [uv](https://docs.astral.sh/uv/). Use it to run the command line tool, the benchmark or the tests.
 
 ```bash
 git clone https://github.com/MariamAsall/Graph-Review.git
 cd Graph-Review
 uv sync
-
-# databases
-docker run -d --name neo4j -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/graphreview neo4j:5.26-community
-docker run -d --name qdrant -p 6333:6333 qdrant/qdrant
+docker compose up -d neo4j qdrant
 ```
 
-Create a `.env` file (it is gitignored):
+Create a `.env` file. Git ignores it, so your key stays private:
 
 ```
 NEO4J_URI=bolt://localhost:7687
@@ -140,42 +200,98 @@ NEO4J_PASSWORD=graphreview
 GROQ_API_KEY=your-groq-key
 ```
 
-Then:
-
-```bash
-uv run --env-file .env graphreview index        # build the graph and the vectors
-uv run --env-file .env graphreview review       # review your current git diff of shop/
-uv run --env-file .env graphreview benchmark    # run the ablation benchmark
-uv run --env-file .env uvicorn graph_review.api:app   # API on http://localhost:8000/docs
-
-cd web && npm install && npm run dev            # dashboard on http://localhost:5173
-```
-
-Run the tests with `uv run pytest`.
-
-See experiment results with `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+| Task | Command |
+|---|---|
+| Index the code (run this first) | `uv run --env-file .env graphreview index` |
+| Review your uncommitted changes in `shop/` | `uv run --env-file .env graphreview review` |
+| Start the API | `uv run --env-file .env uvicorn graph_review.api:app` |
+| Run the benchmark | `uv run --env-file .env graphreview benchmark` |
+| See benchmark runs in MLflow | `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db` |
+| Run the tests | `uv run pytest` |
 
 ## API
 
 | Method | Endpoint | What it does |
 |---|---|---|
-| GET | `/health` | health check |
-| GET | `/cases` | list the planted benchmark changes |
-| POST | `/review` | review a case (`{"case_id": "discount_div10", "use_graph": true, "use_vectors": true}`) or the current git diff |
-| GET | `/graph` | nodes and edges of the call graph |
+| GET | `/health` | Checks that the API is running |
+| GET | `/cases` | Lists the planted changes |
+| GET | `/graph` | Returns the call graph |
+| POST | `/review` | Reviews a planted change |
+
+Example with the API running locally:
+
+```bash
+curl -X POST http://localhost:8000/review \
+  -H "Content-Type: application/json" \
+  -d '{"case_id": "discount_div10", "use_graph": true, "use_vectors": true}'
+```
+
+Example response, shortened to one finding:
+
+```json
+{
+  "findings": [
+    {
+      "function": "apply_discount",
+      "problem": "Discount calculation uses percent/10 instead of percent/100, applying a ten-fold larger discount",
+      "severity": "high"
+    }
+  ]
+}
+```
+
+On the hosted demo, the same endpoints are under `/v1`.
+
+## Project structure
+
+```
+Graph-Review/
+├── src/graph_review/
+│   ├── graph_loader.py   # load functions and calls into Neo4j
+│   ├── graph_store.py    # read the call graph (Neo4j, or in memory for the demo)
+│   ├── vectors.py        # embed functions into Qdrant
+│   ├── diff.py           # map changed lines to functions
+│   ├── context.py        # collect callers and similar code
+│   ├── llm.py            # Groq client and output validation
+│   ├── agents.py         # LangGraph pipeline
+│   ├── benchmark.py      # run the planted changes in 4 modes
+│   ├── metrics.py        # precision, recall and F1
+│   ├── api.py            # FastAPI app
+│   └── cli.py            # graphreview command
+├── shop/                 # sample codebase that gets reviewed
+├── benchmark/cases.json  # planted changes and expected results
+├── web/                  # React dashboard
+├── tests/                # pytest tests
+├── learning/             # early scripts from learning the AST parser
+├── .github/workflows/    # CI tests, PR review bot and demo check
+├── app.py                # Hugging Face Space entry point
+├── Dockerfile            # API image
+├── docker-compose.yml    # Neo4j, Qdrant and the API
+└── pyproject.toml
+```
 
 ## Deployment
 
-- **Graph:** Neo4j AuraDB Free (cloud).
-- **Vectors:** Qdrant in embedded mode inside the app (`QDRANT_URL=qdrant_local`). Set `QDRANT_URL` to an `http` URL to use a Qdrant server instead.
-- **Dashboard:** React + Vite on Vercel, calling the API through `VITE_API_URL` (CORS limited by `ALLOWED_ORIGINS`).
-- **App:** Hugging Face Spaces. `app.py` indexes the code at startup, then serves the FastAPI routes plus a Gradio page.
-- **Secrets** (`NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, `GROQ_API_KEY`) are environment variables, never stored in the repo.
-- A `Dockerfile` is included to run the API in any container platform.
+- **Dashboard:** hosted on Vercel. It finds the API through `VITE_API_URL`.
+- **API and Gradio demo:** hosted on Hugging Face Spaces. The code is indexed when the Space starts.
+- **Call graph:** stored in Neo4j AuraDB Free. That plan pauses unused databases, so if Neo4j can't be reached, the hosted demo builds the same graph in memory and keeps working.
+- **Uptime:** a daily GitHub Actions job visits the demo and fails if it is down.
+- **Vectors:** Qdrant runs inside the app, so no separate server is needed.
+- **Secrets:** API keys and passwords are environment variables and are never stored in the repo.
+
+## Limitations
+
+- It reviews Python code only, and it is currently set up for the sample `shop/` codebase.
+- Functions are matched by name, so two functions with the same name are treated as one.
+- The benchmark is small (8 changes), so the scores show the effect of graph context and are not a general accuracy claim.
+- The demo uses a free LLM quota, so it can reach its daily limit.
 
 ## Roadmap
 
-- [ ] Docker Compose for the full stack
-- [ ] Kubernetes (minikube) manifests
-- [x] GitHub Actions: tests, and a bot that comments GraphReview findings on pull requests
-- [ ] Support more languages than Python
+- [x] Benchmark with four context modes
+- [x] Live dashboard and API
+- [x] CI tests and PR review bot
+- [x] Docker Compose for the local stack
+- [ ] Review any Python repository
+- [ ] Support more languages
+- [ ] Kubernetes manifests
