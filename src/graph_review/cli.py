@@ -1,6 +1,6 @@
 import argparse
 
-from graph_review import agents, benchmark, graph_loader, vectors
+from graph_review import agents, graph_loader, vectors
 
 
 def main():
@@ -19,4 +19,7 @@ def main():
     elif args.command == "review":
         agents.main()
     elif args.command == "benchmark":
+        # MLflow is a dev dependency, so only import it when it is needed.
+        from graph_review import benchmark
+
         benchmark.main()

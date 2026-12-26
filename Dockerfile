@@ -1,5 +1,5 @@
 FROM python:3.12-slim
-ENV UV_NO_CACHE=1 UV_LINK_MODE=copy
+ENV UV_NO_CACHE=1 UV_LINK_MODE=copy UV_HTTP_TIMEOUT=300
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
 RUN useradd -m -u 1000 user
