@@ -13,6 +13,8 @@ def get_qdrant():
     url = os.environ.get("QDRANT_URL", "http://localhost:6333")
     if url.startswith("http"):
         return QdrantClient(url=url, api_key=os.environ.get("QDRANT_API_KEY"))
+    if url == ":memory:":
+        return QdrantClient(location=url)
     return QdrantClient(path=url)
 
 
@@ -25,10 +27,14 @@ def find_function_code():
 
 def main():
     functions = find_function_code()
-
     model = TextEmbedding("BAAI/bge-small-en-v1.5")
     vectors = list(model.embed([f["code"] for f in functions], batch_size=16))
+    save_functions(functions, vectors)
+    get_qdrant().close()
+    get_qdrant.cache_clear()
 
+
+def save_functions(functions, vectors):
     client = get_qdrant()
     if client.collection_exists("code"):
         client.delete_collection("code")
@@ -44,9 +50,6 @@ def main():
         wait=True,
     )
     print(f"Saved {len(functions)} functions to Qdrant")
-
-    client.close()
-    get_qdrant.cache_clear()
 
 
 if __name__ == "__main__":

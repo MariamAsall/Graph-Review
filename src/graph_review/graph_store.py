@@ -20,6 +20,11 @@ def use_memory(reason):
     print(f"Neo4j is unavailable ({type(reason).__name__}), using the in-memory graph")
 
 
+def use_memory_for_benchmark():
+    global _use_memory
+    _use_memory = True
+
+
 def memory_graph():
     project = load_project()
     return {

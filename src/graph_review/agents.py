@@ -4,7 +4,7 @@ from langgraph.graph import END, START, StateGraph
 
 from graph_review.code_parser import project_settings
 from graph_review.context import build_context
-from graph_review.diff import git_diff
+from graph_review.diff import changed_functions, changed_lines, git_diff
 from graph_review.llm import Review, ask_llm
 
 MAX_DIFF_CHARS = 8000
@@ -21,15 +21,21 @@ class State(TypedDict, total=False):
 
 
 def context_agent(state: State):
-    return {"context": build_context(
-        state["use_graph"], state["use_vectors"], state.get("changed")
-    )}
+    changed = state.get("changed")
+    if changed is None:
+        changed = changed_functions(changed_lines())
+    return {
+        "changed": changed,
+        "context": build_context(state["use_graph"], state["use_vectors"], changed),
+    }
 
 
 def reviewer_agent(state: State):
     review = ask_llm(
         "You are a code reviewer. Find real bugs in this diff, and list each "
-        "related function that will behave wrongly because of it.\n\n"
+        "related function that will behave wrongly because of it. Write function "
+        "names exactly as they appear below.\n\n"
+        f"CHANGED FUNCTIONS: {', '.join(state['changed'])}\n\n"
         f"DIFF:\n{state['diff']}\n\nRELATED CODE:\n{state['context']}"
     )
     return {"draft": review}
@@ -42,7 +48,8 @@ def verifier_agent(state: State):
         "IMPORTANT: a function that calls the changed function (directly or "
         "through other functions) and uses its result IS affected, even if its "
         "own code did not change. Keep those findings; the RELATED CODE "
-        "section marks them with 'depends on'.\n\n"
+        "section marks them with 'depends on'. If the changed function "
+        "itself has a bug, keep that finding too.\n\n"
         f"FINDINGS:\n{state['draft'].model_dump_json()}\n\n"
         f"DIFF:\n{state['diff']}\n\nRELATED CODE:\n{state['context']}"
     )

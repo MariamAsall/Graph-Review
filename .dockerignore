@@ -6,3 +6,4 @@ mlflow.db
 mlruns
 web
 __pycache__
+.benchmark

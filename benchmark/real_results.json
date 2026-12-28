@@ -1,0 +1,654 @@
+{
+ "openai/gpt-oss-120b": {
+  "diff_only": {
+   "black-1": {
+    "bug_found": true,
+    "found": [
+     "reformat_many"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "reformat_many"
+    ]
+   },
+   "black-2": {
+    "bug_found": true,
+    "found": [
+     "generate_ignored_nodes"
+    ],
+    "affected": 4,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "generate_ignored_nodes"
+    ]
+   },
+   "black-4": {
+    "bug_found": true,
+    "found": [
+     "maybe_empty_lines"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "maybe_empty_lines"
+    ]
+   },
+   "black-5": {
+    "bug_found": true,
+    "found": [
+     "maybe_remove_trailing_comma"
+    ],
+    "affected": 10,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "bracket_split_build_line",
+     "maybe_remove_trailing_comma"
+    ]
+   },
+   "black-7": {
+    "bug_found": true,
+    "found": [
+     "normalize_invisible_parens"
+    ],
+    "affected": 7,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "normalize_invisible_parens"
+    ]
+   },
+   "cookiecutter-2": {
+    "bug_found": true,
+    "found": [
+     "find_hook"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "find_hook"
+    ]
+   },
+   "httpie-2": {
+    "bug_found": true,
+    "found": [
+     "httpie/client.py::get_response"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "get_response"
+    ]
+   },
+   "httpie-3": {
+    "bug_found": true,
+    "found": [
+     "update_headers"
+    ],
+    "affected": 4,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "update_headers"
+    ]
+   },
+   "httpie-5": {
+    "bug_found": true,
+    "found": [
+     "KeyValueType.__init__",
+     "__call__"
+    ],
+    "affected": 2,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "KeyValueType.__call__",
+     "KeyValueType.__init__"
+    ]
+   },
+   "luigi-4": {
+    "bug_found": true,
+    "found": [
+     "S3CopyToTable.copy"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "S3CopyToTable.copy"
+    ]
+   },
+   "luigi-8": {
+    "bug_found": true,
+    "found": [
+     "does_table_exist"
+    ],
+    "affected": 3,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "does_table_exist"
+    ]
+   },
+   "luigi-9": {
+    "bug_found": false,
+    "found": [],
+    "affected": 2,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "_depth_first_search",
+     "_summary_format"
+    ]
+   },
+   "luigi-14": {
+    "bug_found": true,
+    "found": [
+     "can_disable",
+     "has_excessive_failures",
+     "set_status"
+    ],
+    "affected": 5,
+    "flagged": 3,
+    "confirmed": 3,
+    "answer": [
+     "can_disable",
+     "has_excessive_failures",
+     "set_status"
+    ]
+   },
+   "luigi-15": {
+    "bug_found": true,
+    "found": [
+     "get_necessary_tasks"
+    ],
+    "affected": 4,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "get_necessary_tasks"
+    ]
+   },
+   "sanic-1": {
+    "bug_found": true,
+    "found": [
+     "register_named_middleware"
+    ],
+    "affected": 3,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "register_named_middleware"
+    ]
+   },
+   "scrapy-15": {
+    "bug_found": true,
+    "found": [
+     "_safe_ParseResult"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "_safe_ParseResult"
+    ]
+   },
+   "scrapy-21": {
+    "bug_found": true,
+    "found": [
+     "_robots_error"
+    ],
+    "affected": 3,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "_robots_error"
+    ]
+   },
+   "scrapy-22": {
+    "bug_found": true,
+    "found": [
+     "_export_xml_field"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "_export_xml_field"
+    ]
+   },
+   "scrapy-23": {
+    "bug_found": true,
+    "found": [
+     "_get_proxy"
+    ],
+    "affected": 2,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "_get_proxy",
+     "_set_proxy"
+    ]
+   },
+   "scrapy-25": {
+    "bug_found": true,
+    "found": [
+     "_get_form",
+     "_get_form_url"
+    ],
+    "affected": 3,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "_get_form",
+     "_get_form_url"
+    ]
+   },
+   "tornado-1": {
+    "bug_found": true,
+    "found": [
+     "WebSocketHandler.set_nodelay"
+    ],
+    "affected": 7,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "WebSocketHandler.set_nodelay"
+    ]
+   },
+   "tornado-2": {
+    "bug_found": true,
+    "found": [
+     "HTTP1Connection.write_headers"
+    ],
+    "affected": 8,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "HTTP1Connection.write_headers"
+    ]
+   },
+   "tornado-4": {
+    "bug_found": true,
+    "found": [
+     "StaticFileHandler.get"
+    ],
+    "affected": 4,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "StaticFileHandler.get"
+    ]
+   },
+   "tornado-6": {
+    "bug_found": false,
+    "found": [],
+    "affected": 7,
+    "flagged": 0,
+    "confirmed": 0,
+    "answer": []
+   },
+   "tornado-7": {
+    "bug_found": true,
+    "found": [
+     "run_in_executor"
+    ],
+    "affected": 12,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "run_in_executor"
+    ]
+   }
+  },
+  "graph+vector": {
+   "black-1": {
+    "bug_found": true,
+    "found": [
+     "reformat_many"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "reformat_many"
+    ]
+   },
+   "black-2": {
+    "bug_found": true,
+    "found": [
+     "convert_one_fmt_off_pair",
+     "format_str",
+     "generate_ignored_nodes",
+     "normalize_fmt_off"
+    ],
+    "affected": 4,
+    "flagged": 8,
+    "confirmed": 5,
+    "answer": [
+     "assert_stable",
+     "convert_one_fmt_off_pair",
+     "format_file_contents",
+     "format_file_in_place",
+     "format_stdin_to_stdout",
+     "format_str",
+     "generate_ignored_nodes",
+     "normalize_fmt_off"
+    ]
+   },
+   "black-4": {
+    "bug_found": true,
+    "found": [
+     "maybe_empty_lines"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "maybe_empty_lines"
+    ]
+   },
+   "black-5": {
+    "bug_found": true,
+    "found": [
+     "maybe_remove_trailing_comma"
+    ],
+    "affected": 10,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "bracket_split_build_line",
+     "maybe_remove_trailing_comma"
+    ]
+   },
+   "black-7": {
+    "bug_found": true,
+    "found": [
+     "normalize_invisible_parens"
+    ],
+    "affected": 7,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "normalize_invisible_parens"
+    ]
+   },
+   "cookiecutter-2": {
+    "bug_found": true,
+    "found": [
+     "find_hook",
+     "run_hook"
+    ],
+    "affected": 2,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "find_hook",
+     "run_hook"
+    ]
+   },
+   "httpie-2": {
+    "bug_found": true,
+    "found": [
+     "httpie/client.py::get_response"
+    ],
+    "affected": 2,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "get_response"
+    ]
+   },
+   "httpie-3": {
+    "bug_found": true,
+    "found": [
+     "main",
+     "update_headers"
+    ],
+    "affected": 4,
+    "flagged": 4,
+    "confirmed": 4,
+    "answer": [
+     "client.get_response",
+     "main",
+     "sessions.get_response",
+     "update_headers"
+    ]
+   },
+   "httpie-5": {
+    "bug_found": true,
+    "found": [
+     "__call__"
+    ],
+    "affected": 2,
+    "flagged": 2,
+    "confirmed": 1,
+    "answer": [
+     "KeyValueType.__call__",
+     "parse_items"
+    ]
+   },
+   "luigi-4": {
+    "bug_found": true,
+    "found": [
+     "S3CopyToTable.copy",
+     "S3CopyToTable.run"
+    ],
+    "affected": 2,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "S3CopyToTable.copy",
+     "S3CopyToTable.run"
+    ]
+   },
+   "luigi-8": {
+    "bug_found": true,
+    "found": [
+     "does_table_exist"
+    ],
+    "affected": 3,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "does_table_exist"
+    ]
+   },
+   "luigi-9": {
+    "bug_found": true,
+    "found": [
+     "_partition_tasks"
+    ],
+    "affected": 2,
+    "flagged": 3,
+    "confirmed": 3,
+    "answer": [
+     "_depth_first_search",
+     "_partition_tasks",
+     "_summary_format"
+    ]
+   },
+   "luigi-14": {
+    "bug_found": true,
+    "found": [
+     "can_disable",
+     "has_excessive_failures",
+     "set_status"
+    ],
+    "affected": 5,
+    "flagged": 3,
+    "confirmed": 3,
+    "answer": [
+     "can_disable",
+     "has_excessive_failures",
+     "set_status"
+    ]
+   },
+   "luigi-15": {
+    "bug_found": true,
+    "found": [
+     "CentralPlannerScheduler.prune",
+     "CentralPlannerScheduler.task_list",
+     "_prune_tasks",
+     "get_necessary_tasks"
+    ],
+    "affected": 4,
+    "flagged": 11,
+    "confirmed": 5,
+    "answer": [
+     "_prune_tasks",
+     "dep_graph",
+     "get_necessary_tasks",
+     "get_work",
+     "graph",
+     "inverse_dep_graph",
+     "prune",
+     "resource_list",
+     "task_list",
+     "task_search",
+     "worker_list"
+    ]
+   },
+   "sanic-1": {
+    "bug_found": true,
+    "found": [
+     "register_named_middleware"
+    ],
+    "affected": 3,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "register_named_middleware"
+    ]
+   },
+   "scrapy-15": {
+    "bug_found": false,
+    "found": [
+     "canonicalize_url"
+    ],
+    "affected": 2,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "canonicalize_url",
+     "request_fingerprint"
+    ]
+   },
+   "scrapy-21": {
+    "bug_found": true,
+    "found": [
+     "_robots_error"
+    ],
+    "affected": 3,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "_robots_error"
+    ]
+   },
+   "scrapy-22": {
+    "bug_found": true,
+    "found": [
+     "XmlItemExporter.export_item",
+     "_export_xml_field"
+    ],
+    "affected": 2,
+    "flagged": 3,
+    "confirmed": 2,
+    "answer": [
+     "FeedExporter.item_scraped",
+     "XmlItemExporter.export_item",
+     "_export_xml_field"
+    ]
+   },
+   "scrapy-23": {
+    "bug_found": true,
+    "found": [
+     "_get_proxy"
+    ],
+    "affected": 2,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "_get_proxy",
+     "_set_proxy"
+    ]
+   },
+   "scrapy-25": {
+    "bug_found": true,
+    "found": [
+     "_get_form",
+     "_get_form_url"
+    ],
+    "affected": 3,
+    "flagged": 2,
+    "confirmed": 2,
+    "answer": [
+     "_get_form",
+     "_get_form_url"
+    ]
+   },
+   "tornado-1": {
+    "bug_found": false,
+    "found": [],
+    "affected": 7,
+    "flagged": 0,
+    "confirmed": 0,
+    "answer": []
+   },
+   "tornado-2": {
+    "bug_found": true,
+    "found": [
+     "HTTP1Connection.write_headers"
+    ],
+    "affected": 8,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "HTTP1Connection.write_headers"
+    ]
+   },
+   "tornado-4": {
+    "bug_found": true,
+    "found": [
+     "StaticFileHandler.get"
+    ],
+    "affected": 4,
+    "flagged": 1,
+    "confirmed": 1,
+    "answer": [
+     "StaticFileHandler.get"
+    ]
+   },
+   "tornado-6": {
+    "bug_found": true,
+    "found": [
+     "AsyncIOLoop.close",
+     "AsyncIOLoop.initialize",
+     "AsyncIOMainLoop.initialize",
+     "BaseAsyncIOLoop.close",
+     "BaseAsyncIOLoop.initialize"
+    ],
+    "affected": 7,
+    "flagged": 8,
+    "confirmed": 6,
+    "answer": [
+     "AsyncIOLoop.close",
+     "AsyncIOLoop.initialize",
+     "AsyncIOMainLoop.initialize",
+     "BaseAsyncIOLoop.close",
+     "BaseAsyncIOLoop.initialize",
+     "HTTPClient.__del__",
+     "HTTPClient.close",
+     "tornado.httpclient.main"
+    ]
+   }
+  }
+ }
+}

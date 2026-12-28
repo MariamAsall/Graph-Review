@@ -6,3 +6,5 @@ mlruns/
 .env.cloud
 qdrant_local/
 .pytest_cache/
+
+.benchmark/

@@ -79,7 +79,7 @@ flowchart LR
 - Shows the affected functions on an interactive call graph
 - Comments on pull requests automatically
 - Works on your own Python projects from the command line
-- Measures its own accuracy with a benchmark of planted bugs
+- Measures its own accuracy on planted bugs and on real bugs from open-source projects
 
 ## Try the demo
 
@@ -90,7 +90,7 @@ flowchart LR
 
 ## Results
 
-The benchmark has 8 planted changes (6 real bugs and 2 safe refactors) in a sample shop codebase with 23 functions and 22 calls. Each mode is scored by comparing the functions it flags with the functions that are really affected. These scores were measured with `openai/gpt-oss-20b` on Groq and tracked in MLflow.
+The benchmark has 8 planted changes (6 real bugs and 2 safe refactors) in a sample shop codebase with 23 functions and 22 calls. Each mode is scored by comparing the functions it flags with the functions that are really affected. These scores were measured with `openai/gpt-oss-20b` on Groq, using an earlier version of the prompts, and tracked in MLflow.
 
 | Mode | Context given to the LLM | Precision | Recall | F1 |
 |---|---|---|---|---|
@@ -100,6 +100,34 @@ The benchmark has 8 planted changes (6 real bugs and 2 safe refactors) in a samp
 | **graph + vector** | diff + callers + similar code | **1.00** | **0.96** | **0.98** |
 
 **Adding graph and vector context raises recall from 0.23 to 0.96 with no loss in precision.** Most of that gain comes from the call graph.
+
+### Real bugs
+
+The second benchmark uses 27 real bugs from 8 open-source projects (black, cookiecutter, httpie, luigi, sanic, scrapy, tornado and tqdm), taken from the [BugsInPy](https://github.com/soarsmu/BugsInPy) dataset. Each case puts a fixed bug back into the project and asks GraphReview what the change breaks.
+
+- **Expected answers are recorded, not written by hand.** The project's own failing test was run, and every project function between the test and the bug counts as affected.
+- **How the bugs were chosen:** of 138 bugs tried, 112 could be reproduced. 57 of those had at least 2 affected functions, at most 3 changed functions and a diff under 4,000 characters. The benchmark uses the first 5 of these, or fewer, from each project.
+
+Results on 24 of the 27 bugs, from 7 projects, with `openai/gpt-oss-120b` on Groq:
+
+| Mode | Bug found | Recall | Confirmed | Functions reported per bug |
+|---|---|---|---|---|
+| diff only | 0.92 | 0.28 | 1.00 | 1.2 |
+| **graph + vector** | 0.92 | **0.43** | 0.79 | 2.6 |
+
+**On real bugs, graph and vector context raises recall from 0.28 to 0.43.** It helps find what else a change breaks, but it doesn't find the bug itself more often, and fewer of the reported functions are confirmed by tests. The other 3 bugs (tornado-7, tqdm-4 and tqdm-5) were not scored because the free LLM quota ran out.
+
+| Score | Meaning |
+|---|---|
+| bug found | how often the changed function with the bug was reported |
+| recall | how many of the affected functions were found |
+| confirmed | how many reported functions really depend on the bug, according to the project's tests. Tests don't cover everything, so the true value can be higher |
+
+```bash
+uv run --env-file .env graphreview benchmark-real
+```
+
+It downloads the projects into `.benchmark/`, saves every answer in `benchmark/real_results.json`, and continues where it stopped if the free LLM quota runs out.
 
 ## How it works
 
@@ -207,6 +235,7 @@ GROQ_API_KEY=your-groq-key
 | Review your uncommitted changes in `shop/` | `uv run --env-file .env graphreview review` |
 | Start the API | `uv run --env-file .env uvicorn graph_review.api:app` |
 | Run the benchmark | `uv run --env-file .env graphreview benchmark` |
+| Run the real-bug benchmark | `uv run --env-file .env graphreview benchmark-real` |
 | See benchmark runs in MLflow | `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db` |
 | Run the tests | `uv run pytest` |
 
@@ -272,11 +301,12 @@ Graph-Review/
 │   ├── llm.py            # Groq client and output validation
 │   ├── agents.py         # LangGraph pipeline
 │   ├── benchmark.py      # run the planted changes in 4 modes
+│   ├── real_benchmark.py # run the real bugs from BugsInPy
 │   ├── metrics.py        # precision, recall and F1
 │   ├── api.py            # FastAPI app
 │   └── cli.py            # graphreview command
 ├── shop/                 # sample codebase that gets reviewed
-├── benchmark/cases.json  # planted changes and expected results
+├── benchmark/            # planted changes and real bugs, with expected results
 ├── web/                  # React dashboard
 ├── tests/                # pytest tests
 ├── learning/             # early scripts from learning the AST parser
@@ -301,7 +331,8 @@ Graph-Review/
 - It reviews Python code only. The live demo and the PR bot use the sample `shop/` codebase.
 - Python is dynamic, so some calls can't be found by reading the code, such as calls through decorators or callbacks.
 - In large projects only the closest callers are sent to the LLM in full, to stay within the free quota.
-- The benchmark is small (8 changes), so the scores show the effect of graph context and are not a general accuracy claim.
+- Both benchmarks are small (8 planted changes and 24 scored real bugs), so the scores show the effect of graph context and are not a general accuracy claim.
+- On real projects the reviewer still misses more than half of the affected functions. Sometimes the graph finds the callers but the LLM doesn't report them.
 - The demo uses a free LLM quota, so it can reach its daily limit.
 
 ## Roadmap
@@ -311,6 +342,6 @@ Graph-Review/
 - [x] CI tests and PR review bot
 - [x] Docker Compose for the local stack
 - [x] Review any Python repository from the command line
-- [ ] Benchmark on real bugs from open-source projects
+- [x] Benchmark on real bugs from open-source projects
 - [ ] Support more languages
 - [ ] Kubernetes manifests
