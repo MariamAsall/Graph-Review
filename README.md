@@ -103,19 +103,19 @@ The benchmark has 8 planted changes (6 real bugs and 2 safe refactors) in a samp
 
 ### Real bugs
 
-The second benchmark uses 27 real bugs from 8 open-source projects (black, cookiecutter, httpie, luigi, sanic, scrapy, tornado and tqdm), taken from the [BugsInPy](https://github.com/soarsmu/BugsInPy) dataset. Each case puts a fixed bug back into the project and asks GraphReview what the change breaks.
+The second benchmark uses 24 real bugs from 7 open-source projects (black, cookiecutter, httpie, luigi, sanic, scrapy and tornado), taken from the [BugsInPy](https://github.com/soarsmu/BugsInPy) dataset. Each case puts a fixed bug back into the project and asks GraphReview what the change breaks.
 
 - **Expected answers are recorded, not written by hand.** The project's own failing test was run, and every project function between the test and the bug counts as affected.
-- **How the bugs were chosen:** of 138 bugs tried, 112 could be reproduced. 57 of those had at least 2 affected functions, at most 3 changed functions and a diff under 4,000 characters. The benchmark uses the first 5 of these, or fewer, from each project.
+- **How the bugs were chosen:** of 138 bugs tried, 112 could be reproduced. 57 of those had at least 2 affected functions, at most 3 changed functions and a diff under 4,000 characters. From these, up to 5 were taken from each project. `real_bugs.json` also has 3 extra bugs (tornado-7, tqdm-4 and tqdm-5) that are not in the results, because the free LLM quota ran out before they were scored.
 
-Results on 24 of the 27 bugs, from 7 projects, with `openai/gpt-oss-120b` on Groq:
+Results with `openai/gpt-oss-120b` on Groq:
 
 | Mode | Bug found | Recall | Confirmed | Functions reported per bug |
 |---|---|---|---|---|
 | diff only | 0.92 | 0.28 | 1.00 | 1.2 |
 | **graph + vector** | 0.92 | **0.43** | 0.79 | 2.6 |
 
-**On real bugs, graph and vector context raises recall from 0.28 to 0.43.** It helps find what else a change breaks, but it doesn't find the bug itself more often, and fewer of the reported functions are confirmed by tests. The other 3 bugs (tornado-7, tqdm-4 and tqdm-5) were not scored because the free LLM quota ran out.
+**On real bugs, graph and vector context raises recall from 0.28 to 0.43.** It helps find what else a change breaks, but it doesn't find the bug itself more often, and fewer of the reported functions are confirmed by tests.
 
 | Score | Meaning |
 |---|---|
