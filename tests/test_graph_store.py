@@ -25,7 +25,7 @@ def test_fallback_returns_the_whole_graph(monkeypatch):
     monkeypatch.setenv("GRAPH_FALLBACK", "1")
     graph = graph_store.get_graph()
     assert len(graph["nodes"]) == 23
-    assert len(graph["edges"]) == 21
+    assert len(graph["edges"]) == 22
 
 
 def test_without_fallback_a_neo4j_problem_is_an_error(monkeypatch):

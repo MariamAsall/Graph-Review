@@ -1,42 +1,16 @@
-import ast
 import os
-from pathlib import Path
 
 from neo4j import GraphDatabase
 
+from graph_review.code_parser import load_project
 
-def find_functions(folder):
-    functions = []
-    for path in Path(folder).rglob("*.py"):
-        tree = ast.parse(path.read_text())
-        for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef):
-                functions.append({"name": node.name, "file": str(path)})
-    return functions
-
-
-def find_calls(folder, function_names):
-    calls = []
-    for path in Path(folder).rglob("*.py"):
-        tree = ast.parse(path.read_text())
-        for fn in ast.walk(tree):
-            if not isinstance(fn, ast.FunctionDef):
-                continue
-            for node in ast.walk(fn):
-                if isinstance(node, ast.Call):
-                    if isinstance(node.func, ast.Name):
-                        callee = node.func.id
-                    elif isinstance(node.func, ast.Attribute):
-                        callee = node.func.attr
-                    else:
-                        continue
-                    if callee in function_names and callee != fn.name:
-                        calls.append({"caller": fn.name, "callee": callee})
-    return calls
+BATCH = 1000
 
 
 def main():
-    functions = find_functions("shop")
+    project = load_project()
+    functions = [{"name": f.name, "file": f.file} for f in project.functions.values()]
+    calls = [{"caller": a, "callee": b} for a, b in project.calls]
 
     driver = GraphDatabase.driver(
         os.environ["NEO4J_URI"],
@@ -45,24 +19,25 @@ def main():
     driver.verify_connectivity()
     print("Connected to Neo4j")
     driver.execute_query("MATCH (n) DETACH DELETE n")
+    driver.execute_query(
+        "CREATE INDEX function_name IF NOT EXISTS FOR (f:Function) ON (f.name)"
+    )
 
-    for fn in functions:
+    for i in range(0, len(functions), BATCH):
         driver.execute_query(
-            "MERGE (f:Function {name: $name}) SET f.file = $file",
-            name=fn["name"], file=fn["file"],
+            "UNWIND $rows AS row MERGE (f:Function {name: row.name}) SET f.file = row.file",
+            rows=functions[i:i + BATCH],
         )
     print(f"Saved {len(functions)} functions")
 
-    names = {fn["name"] for fn in functions}
-    calls = find_calls("shop", names)
-
-    for call in calls:
+    for i in range(0, len(calls), BATCH):
         driver.execute_query(
             """
-            MATCH (a:Function {name: $caller}), (b:Function {name: $callee})
+            UNWIND $rows AS row
+            MATCH (a:Function {name: row.caller}), (b:Function {name: row.callee})
             MERGE (a)-[:CALLS]->(b)
             """,
-            caller=call["caller"], callee=call["callee"],
+            rows=calls[i:i + BATCH],
         )
     print(f"Saved {len(calls)} calls")
 

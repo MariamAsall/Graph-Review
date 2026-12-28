@@ -78,6 +78,7 @@ flowchart LR
 - Reviews the change with one agent and checks the findings with a second one
 - Shows the affected functions on an interactive call graph
 - Comments on pull requests automatically
+- Works on your own Python projects from the command line
 - Measures its own accuracy with a benchmark of planted bugs
 
 ## Try the demo
@@ -89,7 +90,7 @@ flowchart LR
 
 ## Results
 
-The benchmark has 8 planted changes (6 real bugs and 2 safe refactors) in a sample shop codebase with 23 functions and 21 calls. Each mode is scored by comparing the functions it flags with the functions that are really affected. These scores were measured with `openai/gpt-oss-20b` on Groq and tracked in MLflow.
+The benchmark has 8 planted changes (6 real bugs and 2 safe refactors) in a sample shop codebase with 23 functions and 22 calls. Each mode is scored by comparing the functions it flags with the functions that are really affected. These scores were measured with `openai/gpt-oss-20b` on Groq and tracked in MLflow.
 
 | Mode | Context given to the LLM | Precision | Recall | F1 |
 |---|---|---|---|---|
@@ -115,7 +116,7 @@ flowchart LR
     H --> I[Dashboard, API<br/>and PR comment]
 ```
 
-1. **Index the code.** Python's `ast` module finds every function and call. Neo4j stores them as `Function` nodes joined by `CALLS` edges. Each function is also embedded with `BAAI/bge-small-en-v1.5` and stored in Qdrant.
+1. **Index the code.** Python's `ast` module finds every function and works out which function each call refers to, using imports, classes, inheritance and type hints. Neo4j stores them as `Function` nodes joined by `CALLS` edges. Each function is also embedded with `BAAI/bge-small-en-v1.5` and stored in Qdrant.
 2. **Find what changed.** Changed lines from `git diff` are matched to the functions that contain them.
 3. **Collect context (GraphRAG).** This Cypher query finds every direct and indirect caller, and Qdrant adds similar functions:
    ```cypher
@@ -209,6 +210,21 @@ GROQ_API_KEY=your-groq-key
 | See benchmark runs in MLflow | `uv run mlflow ui --backend-store-uri sqlite:///mlflow.db` |
 | Run the tests | `uv run pytest` |
 
+### Review your own project
+
+Index a Python project that uses git, change some code, then review the change:
+
+```bash
+uv run --env-file .env graphreview index --repo ~/my-project --source src
+uv run --env-file .env graphreview review --repo ~/my-project --source src
+```
+
+- `--repo` is the project's git folder, and `--source` is the folder inside it that holds the code. Leave `--source` out to read the whole project.
+- Add `--base main` to `review` to compare with a branch instead of your last commit.
+- Index again after the code changes. Each index replaces the previous one, so run `graphreview index` without options to go back to the sample shop.
+- Test, docs and virtual environment folders are skipped.
+- Changed code and related code are sent to Groq, so use it only on code you are allowed to share.
+
 ## API
 
 | Method | Endpoint | What it does |
@@ -247,6 +263,7 @@ On the hosted demo, the same endpoints are under `/v1`.
 ```
 Graph-Review/
 ├── src/graph_review/
+│   ├── code_parser.py    # find functions and resolve calls in any project
 │   ├── graph_loader.py   # load functions and calls into Neo4j
 │   ├── graph_store.py    # read the call graph (Neo4j, or in memory for the demo)
 │   ├── vectors.py        # embed functions into Qdrant
@@ -281,8 +298,9 @@ Graph-Review/
 
 ## Limitations
 
-- It reviews Python code only, and it is currently set up for the sample `shop/` codebase.
-- Functions are matched by name, so two functions with the same name are treated as one.
+- It reviews Python code only. The live demo and the PR bot use the sample `shop/` codebase.
+- Python is dynamic, so some calls can't be found by reading the code, such as calls through decorators or callbacks.
+- In large projects only the closest callers are sent to the LLM in full, to stay within the free quota.
 - The benchmark is small (8 changes), so the scores show the effect of graph context and are not a general accuracy claim.
 - The demo uses a free LLM quota, so it can reach its daily limit.
 
@@ -292,6 +310,7 @@ Graph-Review/
 - [x] Live dashboard and API
 - [x] CI tests and PR review bot
 - [x] Docker Compose for the local stack
-- [ ] Review any Python repository
+- [x] Review any Python repository from the command line
+- [ ] Benchmark on real bugs from open-source projects
 - [ ] Support more languages
 - [ ] Kubernetes manifests

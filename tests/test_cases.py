@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
-from graph_review.graph_loader import find_functions
+from graph_review.code_parser import Project
 
 CASES = json.loads(Path("benchmark/cases.json").read_text())
-FUNCTION_NAMES = {f["name"] for f in find_functions("shop")}
+FUNCTION_NAMES = set(Project(".", "shop").by_name)
 
 
 def test_every_planted_change_matches_exactly_once():

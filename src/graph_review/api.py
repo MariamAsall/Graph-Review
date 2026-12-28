@@ -1,8 +1,6 @@
-import ast
 import difflib
 import json
 import os
-import subprocess
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -10,6 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from graph_review.agents import build_graph
+from graph_review.code_parser import load_project
+from graph_review.diff import git_diff
 from graph_review.graph_store import get_graph
 from graph_review.llm import Review
 
@@ -35,10 +35,8 @@ class ReviewRequest(BaseModel):
 
 def function_containing(file, text):
     source = Path(file).read_text()
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.FunctionDef) and text in ast.get_source_segment(source, node):
-            return node.name
-    return None
+    line = source[: source.index(text)].count("\n") + 1
+    return load_project().functions_at(file, [line])
 
 
 def diff_for_case(case):
@@ -72,11 +70,9 @@ def review(request: ReviewRequest):
         if case is None:
             raise HTTPException(status_code=404, detail="Unknown case")
         state["diff"] = diff_for_case(case)
-        state["changed"] = [function_containing(case["file"], case["old"])]
+        state["changed"] = function_containing(case["file"], case["old"])
     else:
-        state["diff"] = subprocess.run(
-            ["git", "diff", "--", "shop/"], capture_output=True, text=True
-        ).stdout
+        state["diff"] = git_diff()
 
     if not state["diff"]:
         return Review(findings=[])

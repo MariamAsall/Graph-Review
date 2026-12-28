@@ -1,15 +1,26 @@
 import os
-import ast
 import re
 import subprocess
-from pathlib import Path
+
+from graph_review.code_parser import load_project, project_settings
 
 
-def changed_lines():
+def git_diff(*options):
+    """The diff of the project's source folder, against GRAPHREVIEW_BASE if it is set."""
+    repo, source = project_settings()
     base = os.environ.get("GRAPHREVIEW_BASE")
-    cmd = ["git", "diff", "-U0"] + ([base] if base else []) + ["--", "shop/"]
-    diff = subprocess.run(cmd, capture_output=True, text=True).stdout
+    result = subprocess.run(
+        ["git", "diff", *options, *([base] if base else []), "--", source],
+        cwd=repo, capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"git diff failed in {repo.resolve()}: {result.stderr.strip()}")
+    return result.stdout
 
+
+def changed_lines(diff=None):
+    if diff is None:
+        diff = git_diff("-U0", "--relative")
     changes = {}
     current_file = None
     for line in diff.splitlines():
@@ -25,16 +36,12 @@ def changed_lines():
 
 
 def changed_functions(changes):
+    project = load_project()
     result = []
     for file, lines in changes.items():
-        if not file.endswith(".py"):
-            continue
-        tree = ast.parse(Path(file).read_text())
-        for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef):
-                fn_lines = set(range(node.lineno, node.end_lineno + 1))
-                if fn_lines & lines:
-                    result.append(node.name)
+        for name in project.functions_at(file, lines):
+            if name not in result:
+                result.append(name)
     return result
 
 

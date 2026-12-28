@@ -1,11 +1,13 @@
-import os
-import subprocess
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from graph_review.code_parser import project_settings
 from graph_review.context import build_context
+from graph_review.diff import git_diff
 from graph_review.llm import Review, ask_llm
+
+MAX_DIFF_CHARS = 8000
 
 
 class State(TypedDict, total=False):
@@ -60,12 +62,14 @@ def build_graph():
 
 
 def main():
-    base = os.environ.get("GRAPHREVIEW_BASE")
-    cmd = ["git", "diff"] + ([base] if base else []) + ["--", "shop/"]
-    diff = subprocess.run(cmd, capture_output=True, text=True).stdout
+    diff = git_diff()
     if not diff:
-        print("No changes in shop/")
+        repo, source = project_settings()
+        print(f"No changes in {repo / source}")
         return
+    if len(diff) > MAX_DIFF_CHARS:
+        print(f"The diff is long, so only its first {MAX_DIFF_CHARS} characters are reviewed")
+        diff = diff[:MAX_DIFF_CHARS]
 
     result = build_graph().invoke({"diff": diff, "use_graph": True, "use_vectors": True})
 

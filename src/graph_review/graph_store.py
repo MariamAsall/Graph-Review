@@ -8,7 +8,7 @@ import os
 
 from neo4j import GraphDatabase
 
-from graph_review.graph_loader import find_calls, find_functions
+from graph_review.code_parser import load_project
 
 MAX_HOPS = 5
 _use_memory = False
@@ -21,19 +21,18 @@ def use_memory(reason):
 
 
 def memory_graph():
-    functions = {f["name"]: f for f in find_functions("shop")}
-    edges = {(c["caller"], c["callee"]) for c in find_calls("shop", set(functions))}
+    project = load_project()
     return {
-        "nodes": list(functions.values()),
-        "edges": [{"source": a, "target": b} for a, b in sorted(edges)],
+        "nodes": [{"name": f.name, "file": f.file} for f in project.functions.values()],
+        "edges": [{"source": a, "target": b} for a, b in project.calls],
     }
 
 
 def memory_callers(name):
-    edges = memory_graph()["edges"]
+    calls = load_project().calls
     found, current = [], {name}
     for _ in range(MAX_HOPS):
-        current = {e["source"] for e in edges if e["target"] in current} - set(found)
+        current = {a for a, b in calls if b in current} - {name, *found}
         found.extend(sorted(current))
     return found
 
@@ -74,10 +73,12 @@ def get_graph():
 
 
 def get_callers(name):
+    """Direct and indirect callers of a function, closest first."""
     return with_fallback(
         lambda: [r["name"] for r in query(
-            f"MATCH (c:Function)-[:CALLS*1..{MAX_HOPS}]->(f:Function {{name: $name}}) "
-            "RETURN DISTINCT c.name AS name",
+            "MATCH (f:Function {name: $name}), (c:Function) WHERE c <> f "
+            f"MATCH path = shortestPath((c)-[:CALLS*1..{MAX_HOPS}]->(f)) "
+            "RETURN c.name AS name ORDER BY length(path), name",
             name=name,
         )],
         lambda: memory_callers(name),

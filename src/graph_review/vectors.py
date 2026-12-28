@@ -1,11 +1,11 @@
-import ast
 import os
 from functools import lru_cache
-from pathlib import Path
 
 from fastembed import TextEmbedding
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
+
+from graph_review.code_parser import load_project
 
 
 @lru_cache
@@ -16,22 +16,18 @@ def get_qdrant():
     return QdrantClient(path=url)
 
 
-def find_function_code(folder):
-    items = []
-    for path in Path(folder).rglob("*.py"):
-        source = path.read_text()
-        for node in ast.walk(ast.parse(source)):
-            if isinstance(node, ast.FunctionDef):
-                code = ast.get_source_segment(source, node)
-                items.append({"name": node.name, "file": str(path), "code": code})
-    return items
+def find_function_code():
+    return [
+        {"name": f.name, "file": f.file, "code": f.code}
+        for f in load_project().functions.values()
+    ]
 
 
 def main():
-    functions = find_function_code("shop")
+    functions = find_function_code()
 
     model = TextEmbedding("BAAI/bge-small-en-v1.5")
-    vectors = list(model.embed([f["code"] for f in functions]))
+    vectors = list(model.embed([f["code"] for f in functions], batch_size=16))
 
     client = get_qdrant()
     if client.collection_exists("code"):
@@ -39,20 +35,16 @@ def main():
     client.create_collection(
         "code", vectors_config=VectorParams(size=384, distance=Distance.COSINE)
     )
-    client.upsert(
+    client.upload_points(
         "code",
         points=[
             PointStruct(id=i, vector=v.tolist(), payload=f)
             for i, (f, v) in enumerate(zip(functions, vectors))
         ],
+        wait=True,
     )
     print(f"Saved {len(functions)} functions to Qdrant")
 
-    question = "calculate a price after a percentage discount"
-    query = next(model.embed([question])).tolist()
-    hits = client.query_points("code", query=query, limit=3).points
-    for hit in hits:
-        print(round(hit.score, 3), hit.payload["name"])
     client.close()
     get_qdrant.cache_clear()
 
